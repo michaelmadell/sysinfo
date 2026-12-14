@@ -60,7 +60,10 @@ else()
     # Linux/POSIX platform sources added in subsequent tasks
 endif()
 
+find_package(Threads REQUIRED)
+
 add_library(sysinfo_core STATIC ${SYSINFO_CORE_SOURCES})
+target_link_libraries(sysinfo_core PUBLIC Threads::Threads)
 target_include_directories(sysinfo_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
@@ -81,6 +84,9 @@ add_executable(sysinfo
     src/main.cpp
 )
 target_link_libraries(sysinfo PRIVATE sysinfo_core)
+if(WIN32)
+    target_link_libraries(sysinfo PRIVATE shell32)
+endif()
 if(MSVC)
     target_compile_options(sysinfo PRIVATE /W4 /utf-8 /EHsc)
 else()

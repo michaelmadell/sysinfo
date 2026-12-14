@@ -22,18 +22,28 @@ template <class T>
 struct RunOutcome {
     RunStatus status = RunStatus::Missing;
     std::optional<T> value;
+    std::string error_detail;
 };
 
 std::string timeout_status(std::chrono::milliseconds timeout) {
     return "timed out after " + std::to_string(timeout.count()) + " ms";
 }
 
-std::string failure_reason(RunStatus status) {
-    switch (status) {
+std::string exception_reason(const std::exception& e) {
+    const char* what = e.what();
+    if (what != nullptr && what[0] != '\0') {
+        return std::string("error: ") + what;
+    }
+    return "error: unknown exception";
+}
+
+template <class T>
+std::string failure_reason(const RunOutcome<T>& outcome) {
+    switch (outcome.status) {
         case RunStatus::TimedOut:
             return "timed out";
         case RunStatus::Error:
-            return "error";
+            return outcome.error_detail.empty() ? "error: unknown exception" : outcome.error_detail;
         case RunStatus::Missing:
         case RunStatus::Ok:
             return "not available";
@@ -50,7 +60,7 @@ RunOutcome<T> run_source(const std::function<T()>& fn,
         if (diag_name != nullptr) {
             diag.add(diag_name, "not available");
         }
-        return {RunStatus::Missing, std::nullopt};
+        return {RunStatus::Missing, std::nullopt, {}};
     }
     try {
         auto res = run_with_timeout<T>(timeout, fn);
@@ -58,22 +68,24 @@ RunOutcome<T> run_source(const std::function<T()>& fn,
             if (diag_name != nullptr) {
                 diag.add(diag_name, timeout_status(timeout));
             }
-            return {RunStatus::TimedOut, std::nullopt};
+            return {RunStatus::TimedOut, std::nullopt, {}};
         }
         if (diag_name != nullptr) {
             diag.add(diag_name, "ok");
         }
-        return {RunStatus::Ok, std::move(res)};
+        return {RunStatus::Ok, std::move(res), {}};
     } catch (const std::exception& e) {
+        const std::string detail = exception_reason(e);
         if (diag_name != nullptr) {
-            diag.add(diag_name, std::string("error: ") + e.what());
+            diag.add(diag_name, detail);
         }
-        return {RunStatus::Error, std::nullopt};
+        return {RunStatus::Error, std::nullopt, detail};
     } catch (...) {
+        const std::string detail = "error: unknown exception";
         if (diag_name != nullptr) {
-            diag.add(diag_name, "error: unknown exception");
+            diag.add(diag_name, detail);
         }
-        return {RunStatus::Error, std::nullopt};
+        return {RunStatus::Error, std::nullopt, detail};
     }
 }
 
@@ -257,7 +269,7 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
         fill_na_if_empty(report.header.hostname, "not reported");
         fill_na_if_empty(report.header.elevated, "not reported");
     } else {
-        const std::string reason = failure_reason(h.status);
+        const std::string reason = failure_reason(h);
         report.header.hostname = Field::na(reason);
         report.header.elevated = Field::na(reason);
     }
@@ -319,11 +331,13 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
                 }
             }
         } catch (const std::exception& e) {
-            diag.add("SMBIOS", std::string("error: ") + e.what());
-            smbios_fail_reason = "error";
+            const std::string detail = exception_reason(e);
+            diag.add("SMBIOS", detail);
+            smbios_fail_reason = detail;
         } catch (...) {
-            diag.add("SMBIOS", "error: unknown exception");
-            smbios_fail_reason = "error";
+            const std::string detail = "error: unknown exception";
+            diag.add("SMBIOS", detail);
+            smbios_fail_reason = detail;
         }
     }
 
@@ -336,7 +350,7 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
             normalize(report.system, "not reported");
         } else {
             const std::string reason =
-                sys.status == RunStatus::Missing ? smbios_fail_reason : failure_reason(sys.status);
+                sys.status == RunStatus::Missing ? smbios_fail_reason : failure_reason(sys);
             set_all_na(report.system, reason);
         }
 
@@ -356,7 +370,7 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
             fill_na_if_empty(report.bios.release_date, "not reported");
         } else {
             const std::string reason =
-                bios.status == RunStatus::Missing ? smbios_fail_reason : failure_reason(bios.status);
+                bios.status == RunStatus::Missing ? smbios_fail_reason : failure_reason(bios);
             report.bios.vendor = Field::na(reason);
             report.bios.version = Field::na(reason);
             report.bios.release_date = Field::na(reason);
@@ -368,7 +382,7 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
         report.os = std::move(*os_res.value);
         normalize(report.os, "not reported");
     } else {
-        set_all_na(report.os, failure_reason(os_res.status));
+        set_all_na(report.os, failure_reason(os_res));
     }
 
     // 4. CPU (with SMBIOS Type 4 gap filling)
@@ -376,7 +390,7 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
     if (cpu_res.value.has_value()) {
         report.cpu = *cpu_res.value;
     } else {
-        set_all_na(report.cpu, failure_reason(cpu_res.status));
+        set_all_na(report.cpu, failure_reason(cpu_res));
     }
     if (proc_smbios.has_value() && cpu_res.status != RunStatus::TimedOut &&
         cpu_res.status != RunStatus::Error) {
@@ -405,7 +419,7 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
         fill_na_if_empty(report.memory.total, "not reported");
         fill_na_if_empty(report.memory.available, "not reported");
     } else {
-        const std::string reason = failure_reason(mem_res.status);
+        const std::string reason = failure_reason(mem_res);
         report.memory.total = Field::na(reason);
         report.memory.available = Field::na(reason);
     }
@@ -476,13 +490,15 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
                 fill_na_if_empty(report.bios.secure_boot, "not reported");
             }
         } catch (const std::exception& e) {
-            diag.add("Firmware", std::string("error: ") + e.what());
-            report.bios.boot_mode = Field::na("error");
-            report.bios.secure_boot = Field::na("error");
+            const std::string detail = exception_reason(e);
+            diag.add("Firmware", detail);
+            report.bios.boot_mode = Field::na(detail);
+            report.bios.secure_boot = Field::na(detail);
         } catch (...) {
-            diag.add("Firmware", "error: unknown exception");
-            report.bios.boot_mode = Field::na("error");
-            report.bios.secure_boot = Field::na("error");
+            const std::string detail = "error: unknown exception";
+            diag.add("Firmware", detail);
+            report.bios.boot_mode = Field::na(detail);
+            report.bios.secure_boot = Field::na(detail);
         }
     }
 
@@ -513,7 +529,7 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
                 }
             }
         } catch (const std::exception& e) {
-            diag.add("Vendor", std::string("error: ") + e.what());
+            diag.add("Vendor", exception_reason(e));
         } catch (...) {
             diag.add("Vendor", "error: unknown exception");
         }

@@ -51,10 +51,21 @@ TEST(CollectTest, ThrowingSourceIsDiagnosed) {
     src.os = []() -> OsInfo {
         throw std::runtime_error("boom");
     };
+    src.firmware_mode = [](BiosInfo&) {
+        throw std::runtime_error("fw boom");
+    };
+    src.smbios = [](Diagnostics&) -> std::optional<RawSmbios> {
+        throw std::runtime_error("");
+    };
 
     const SystemReport r = collect_report(src, CollectConfig{});
     EXPECT_FALSE(r.os.name.ok());
+    EXPECT_EQ(r.os.name.text(), "n/a (error: boom)");
     EXPECT_TRUE(has_diag(r.diagnostics, "OS", "error: boom"));
+    EXPECT_EQ(r.bios.boot_mode.text(), "n/a (error: fw boom)");
+    EXPECT_TRUE(has_diag(r.diagnostics, "Firmware", "error: fw boom"));
+    EXPECT_EQ(r.system.manufacturer.text(), "n/a (error: unknown exception)");
+    EXPECT_TRUE(has_diag(r.diagnostics, "SMBIOS", "error: unknown exception"));
 }
 
 TEST(CollectTest, MissingSourceIsNotAvailable) {

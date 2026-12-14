@@ -15,6 +15,7 @@
 #include <io.h>
 #include <stdio.h>
 #include <windows.h>
+#include <shellapi.h>
 
 #include "util/win_utf8.h"
 #else
@@ -83,6 +84,28 @@ int run_save(const std::optional<std::string>& save_path) {
     return 0;
 }
 
+std::vector<std::string> collect_args(int argc, char* argv[]) {
+    std::vector<std::string> args;
+#ifdef _WIN32
+    int wargc = 0;
+    if (LPWSTR* wargv = ::CommandLineToArgvW(::GetCommandLineW(), &wargc); wargv != nullptr) {
+        if (wargc > 1) {
+            args.reserve(static_cast<std::size_t>(wargc - 1));
+            for (int i = 1; i < wargc; ++i) {
+                args.push_back(sysinfo::wide_to_utf8(wargv[i]));
+            }
+        }
+        ::LocalFree(wargv);
+        return args;
+    }
+#endif
+    args.reserve(argc > 1 ? static_cast<std::size_t>(argc - 1) : 0);
+    for (int i = 1; i < argc; ++i) {
+        args.emplace_back(argv[i]);
+    }
+    return args;
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -91,11 +114,7 @@ int main(int argc, char* argv[]) {
     ::SetConsoleCP(CP_UTF8);
 #endif
 
-    std::vector<std::string> args;
-    args.reserve(argc > 1 ? static_cast<std::size_t>(argc - 1) : 0);
-    for (int i = 1; i < argc; ++i) {
-        args.emplace_back(argv[i]);
-    }
+    const std::vector<std::string> args = collect_args(argc, argv);
 
     const sysinfo::ParseResult parsed = sysinfo::parse_args(args);
     if (!parsed.options) {
