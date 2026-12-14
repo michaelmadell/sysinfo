@@ -1,7 +1,7 @@
 # sysinfo — Standalone System Information Viewer — Design
 
 Date: 2026-12-14
-Status: Draft (awaiting approval)
+Status: Approved 2026-12-14
 
 ## 1. Intent
 
