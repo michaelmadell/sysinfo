@@ -55,6 +55,8 @@ set(SYSINFO_CORE_SOURCES
     src/vendor/eapi.cpp
     src/vendor/cgos.cpp
     src/vendor/vendor.cpp
+    src/ui/viewer.cpp
+    src/ui/interactive.cpp
 )
 
 if(WIN32)
@@ -67,6 +69,7 @@ if(WIN32)
         src/platform/windows/net_win.cpp
         src/platform/windows/misc_win.cpp
         src/util/win_utf8.cpp
+        src/ui/terminal_win.cpp
     )
 else()
     list(APPEND SYSINFO_CORE_SOURCES
@@ -74,6 +77,7 @@ else()
         src/platform/linux/system_linux.cpp
         src/platform/linux/storage_linux.cpp
         src/platform/linux/net_linux.cpp
+        src/ui/terminal_posix.cpp
     )
 endif()
 
@@ -145,6 +149,7 @@ if(ENABLE_TESTING)
         tests/test_eapi.cpp
         tests/test_cgos.cpp
         tests/test_vendor.cpp
+        tests/test_viewer.cpp
     )
     if(WIN32)
         list(APPEND SYSINFO_TEST_SOURCES

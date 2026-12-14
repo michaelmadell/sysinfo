@@ -28,6 +28,7 @@
 #include "collect/sources.h"
 #include "output/save.h"
 #include "render/text_report.h"
+#include "ui/interactive.h"
 
 namespace {
 
@@ -130,8 +131,11 @@ int main(int argc, char* argv[]) {
             std::cout << sysinfo::version_line() << '\n';
             return 0;
         case sysinfo::Mode::Interactive:
-            // Non-TTY behaves as Print; interactive TTY also behaves as Print until Task 11 TUI.
-            (void)is_interactive_tty();
+            if (is_interactive_tty()) {
+                sysinfo::CollectConfig cfg;
+                cfg.exe_dir = sysinfo::executable_dir();
+                return sysinfo::ui::run_interactive(sysinfo::make_platform_sources(), cfg);
+            }
             return run_print();
         case sysinfo::Mode::Print:
             return run_print();
