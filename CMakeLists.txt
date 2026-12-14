@@ -41,10 +41,15 @@ configure_file(
 
 set(SYSINFO_CORE_SOURCES
     src/cli.cpp
+    src/model/diagnostics.cpp
+    src/util/strings.cpp
+    src/util/format.cpp
 )
 
 if(WIN32)
-    # Windows platform sources added in subsequent tasks
+    list(APPEND SYSINFO_CORE_SOURCES
+        src/util/win_utf8.cpp
+    )
 else()
     # Linux/POSIX platform sources added in subsequent tasks
 endif()
@@ -94,6 +99,9 @@ if(ENABLE_TESTING)
 
     add_executable(sysinfo_tests
         tests/test_cli.cpp
+        tests/test_strings.cpp
+        tests/test_format.cpp
+        tests/test_diagnostics.cpp
     )
     target_link_libraries(sysinfo_tests PRIVATE sysinfo_core GTest::gtest_main)
     if(MSVC)
