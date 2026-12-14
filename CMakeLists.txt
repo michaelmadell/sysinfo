@@ -66,7 +66,10 @@ if(WIN32)
     )
 else()
     list(APPEND SYSINFO_CORE_SOURCES
-        src/platform/stub_sources.cpp
+        src/platform/linux/sources_linux.cpp
+        src/platform/linux/system_linux.cpp
+        src/platform/linux/storage_linux.cpp
+        src/platform/linux/net_linux.cpp
     )
 endif()
 
@@ -76,6 +79,8 @@ add_library(sysinfo_core STATIC ${SYSINFO_CORE_SOURCES})
 target_link_libraries(sysinfo_core PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(sysinfo_core PUBLIC advapi32 iphlpapi ws2_32 setupapi user32)
+else()
+    target_link_libraries(sysinfo_core PUBLIC ${CMAKE_DL_LIBS})
 endif()
 target_include_directories(sysinfo_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -137,6 +142,10 @@ if(ENABLE_TESTING)
     if(WIN32)
         list(APPEND SYSINFO_TEST_SOURCES
             tests/test_win_sources.cpp
+        )
+    else()
+        list(APPEND SYSINFO_TEST_SOURCES
+            tests/test_linux_sources.cpp
         )
     endif()
     add_executable(sysinfo_tests ${SYSINFO_TEST_SOURCES})
