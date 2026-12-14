@@ -42,9 +42,9 @@ configure_file(
 set(SYSINFO_CORE_SOURCES
     src/cli.cpp
     src/collect/collect.cpp
+    src/collect/cpuid.cpp
     src/model/diagnostics.cpp
     src/output/save.cpp
-    src/platform/stub_sources.cpp
     src/render/text_report.cpp
     src/smbios/parser.cpp
     src/smbios/decode.cpp
@@ -54,16 +54,28 @@ set(SYSINFO_CORE_SOURCES
 
 if(WIN32)
     list(APPEND SYSINFO_CORE_SOURCES
+        src/platform/windows/sources_win.cpp
+        src/platform/windows/smbios_win.cpp
+        src/platform/windows/cpu_win.cpp
+        src/platform/windows/os_win.cpp
+        src/platform/windows/storage_win.cpp
+        src/platform/windows/net_win.cpp
+        src/platform/windows/misc_win.cpp
         src/util/win_utf8.cpp
     )
 else()
-    # Linux/POSIX platform sources added in subsequent tasks
+    list(APPEND SYSINFO_CORE_SOURCES
+        src/platform/stub_sources.cpp
+    )
 endif()
 
 find_package(Threads REQUIRED)
 
 add_library(sysinfo_core STATIC ${SYSINFO_CORE_SOURCES})
 target_link_libraries(sysinfo_core PUBLIC Threads::Threads)
+if(WIN32)
+    target_link_libraries(sysinfo_core PUBLIC advapi32 iphlpapi ws2_32 setupapi user32)
+endif()
 target_include_directories(sysinfo_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
@@ -109,9 +121,10 @@ if(ENABLE_TESTING)
     FetchContent_MakeAvailable(googletest)
     include(GoogleTest)
 
-    add_executable(sysinfo_tests
+    set(SYSINFO_TEST_SOURCES
         tests/test_cli.cpp
         tests/test_collect.cpp
+        tests/test_cpuid.cpp
         tests/test_strings.cpp
         tests/test_format.cpp
         tests/test_diagnostics.cpp
@@ -119,6 +132,12 @@ if(ENABLE_TESTING)
         tests/test_save.cpp
         tests/test_smbios.cpp
     )
+    if(WIN32)
+        list(APPEND SYSINFO_TEST_SOURCES
+            tests/test_win_sources.cpp
+        )
+    endif()
+    add_executable(sysinfo_tests ${SYSINFO_TEST_SOURCES})
     target_link_libraries(sysinfo_tests PRIVATE sysinfo_core GTest::gtest_main)
     if(MSVC)
         target_compile_options(sysinfo_tests PRIVATE /W4 /utf-8 /EHsc)
