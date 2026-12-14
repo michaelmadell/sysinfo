@@ -1,0 +1,3 @@
+#pragma once
+
+#define SYSINFO_GIT_HASH "@SYSINFO_GIT_HASH@"

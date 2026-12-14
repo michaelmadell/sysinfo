@@ -1,0 +1,110 @@
+cmake_minimum_required(VERSION 3.20)
+
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+
+project(sysinfo VERSION 0.1.0 LANGUAGES CXX)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(ENABLE_TESTING "Build tests" OFF)
+
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+set(SYSINFO_GIT_HASH "unknown")
+execute_process(
+    COMMAND git rev-parse --short HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE _sysinfo_git_hash
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    RESULT_VARIABLE _sysinfo_git_res
+)
+if(_sysinfo_git_res EQUAL 0 AND NOT _sysinfo_git_hash STREQUAL "")
+    set(SYSINFO_GIT_HASH "${_sysinfo_git_hash}")
+endif()
+
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/build_info.h.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/build_info.h"
+    @ONLY
+)
+
+set(SYSINFO_CORE_SOURCES
+    src/cli.cpp
+)
+
+if(WIN32)
+    # Windows platform sources added in subsequent tasks
+else()
+    # Linux/POSIX platform sources added in subsequent tasks
+endif()
+
+add_library(sysinfo_core STATIC ${SYSINFO_CORE_SOURCES})
+target_include_directories(sysinfo_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated"
+)
+
+if(MSVC)
+    target_compile_options(sysinfo_core PRIVATE /W4 /utf-8 /EHsc)
+    target_compile_definitions(sysinfo_core PUBLIC
+        NOMINMAX
+        WIN32_LEAN_AND_MEAN
+        _WIN32_WINNT=0x0A00
+    )
+else()
+    target_compile_options(sysinfo_core PRIVATE -Wall -Wextra)
+endif()
+
+add_executable(sysinfo
+    src/main.cpp
+)
+target_link_libraries(sysinfo PRIVATE sysinfo_core)
+if(MSVC)
+    target_compile_options(sysinfo PRIVATE /W4 /utf-8 /EHsc)
+else()
+    target_compile_options(sysinfo PRIVATE -Wall -Wextra)
+endif()
+if(MINGW)
+    target_link_options(sysinfo PRIVATE -static)
+elseif(UNIX AND NOT APPLE)
+    target_link_options(sysinfo PRIVATE -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL)
+endif()
+
+if(ENABLE_TESTING)
+    enable_testing()
+    include(FetchContent)
+    set(gtest_force_shared_crt OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+        googletest
+        URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+    )
+    FetchContent_MakeAvailable(googletest)
+    include(GoogleTest)
+
+    add_executable(sysinfo_tests
+        tests/test_cli.cpp
+    )
+    target_link_libraries(sysinfo_tests PRIVATE sysinfo_core GTest::gtest_main)
+    if(MSVC)
+        target_compile_options(sysinfo_tests PRIVATE /W4 /utf-8 /EHsc)
+    else()
+        target_compile_options(sysinfo_tests PRIVATE -Wall -Wextra)
+    endif()
+    if(MINGW)
+        target_link_options(sysinfo_tests PRIVATE -static)
+    elseif(UNIX AND NOT APPLE)
+        target_link_options(sysinfo_tests PRIVATE -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL)
+    endif()
+    gtest_discover_tests(sysinfo_tests)
+endif()
