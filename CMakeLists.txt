@@ -41,7 +41,10 @@ configure_file(
 
 set(SYSINFO_CORE_SOURCES
     src/cli.cpp
+    src/collect/collect.cpp
     src/model/diagnostics.cpp
+    src/output/save.cpp
+    src/platform/stub_sources.cpp
     src/render/text_report.cpp
     src/smbios/parser.cpp
     src/smbios/decode.cpp
@@ -102,10 +105,12 @@ if(ENABLE_TESTING)
 
     add_executable(sysinfo_tests
         tests/test_cli.cpp
+        tests/test_collect.cpp
         tests/test_strings.cpp
         tests/test_format.cpp
         tests/test_diagnostics.cpp
         tests/test_render.cpp
+        tests/test_save.cpp
         tests/test_smbios.cpp
     )
     target_link_libraries(sysinfo_tests PRIVATE sysinfo_core GTest::gtest_main)
