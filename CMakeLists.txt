@@ -48,6 +48,7 @@ set(SYSINFO_CORE_SOURCES
     src/render/text_report.cpp
     src/smbios/parser.cpp
     src/smbios/decode.cpp
+    src/platform/linux/parsers.cpp
     src/util/strings.cpp
     src/util/format.cpp
 )
@@ -131,6 +132,7 @@ if(ENABLE_TESTING)
         tests/test_render.cpp
         tests/test_save.cpp
         tests/test_smbios.cpp
+        tests/test_linux_parsers.cpp
     )
     if(WIN32)
         list(APPEND SYSINFO_TEST_SOURCES
@@ -139,6 +141,9 @@ if(ENABLE_TESTING)
     endif()
     add_executable(sysinfo_tests ${SYSINFO_TEST_SOURCES})
     target_link_libraries(sysinfo_tests PRIVATE sysinfo_core GTest::gtest_main)
+    target_compile_definitions(sysinfo_tests PRIVATE
+        SYSINFO_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+    )
     if(MSVC)
         target_compile_options(sysinfo_tests PRIVATE /W4 /utf-8 /EHsc)
     else()
