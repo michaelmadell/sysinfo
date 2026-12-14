@@ -312,7 +312,8 @@ SystemReport collect_report(const PlatformSources& sources, const CollectConfig&
                         diag.add("SMBIOS",
                                  "ok (" + std::to_string(table.major) + "." +
                                      std::to_string(table.minor) + ", " +
-                                     std::to_string(table.structures.size()) + " structures)");
+                                     std::to_string(table.structures.size()) + " structures" +
+                                     (table.truncated ? ", truncated" : "") + ")");
                     }
                     report.system = smbios::decode_system(table);
                     report.baseboards = smbios::decode_baseboards(table);

@@ -109,6 +109,22 @@ TEST(CollectTest, SmbiosFillsCpuGaps) {
     EXPECT_TRUE(has_diag(r.diagnostics, "SMBIOS", "ok (3.4, 2 structures)"));
 }
 
+TEST(CollectTest, SmbiosTruncatedReportsTruncatedInDiagnostic) {
+    std::vector<uint8_t> t1(23, 0);
+    t1[0x04 - 4] = 1;
+    auto bytes = smbios::test::SmbiosBuilder{}.add(1, t1, {"congatec"}).bytes();
+    // Truncate inside the Type 127 end-of-table header so only Type 1 is parsed.
+    bytes.resize(bytes.size() - 4);
+
+    PlatformSources src;
+    src.smbios = [bytes](Diagnostics&) -> std::optional<RawSmbios> {
+        return RawSmbios{bytes, 3, 4};
+    };
+
+    const SystemReport r = collect_report(src, CollectConfig{});
+    EXPECT_TRUE(has_diag(r.diagnostics, "SMBIOS", "ok (3.4, 1 structures, truncated)"));
+}
+
 TEST(CollectTest, SmbiosAbsentUsesFallback) {
     PlatformSources src;
     src.smbios = [](Diagnostics& diag) -> std::optional<RawSmbios> {

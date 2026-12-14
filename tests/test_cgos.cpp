@@ -109,6 +109,7 @@ uint32_t fake_temp_info(cgos::Handle /*h*/, uint32_t unit, void* info) {
         return 0u;
     }
     auto* u32 = static_cast<uint32_t*>(info);
+    EXPECT_EQ(u32[0], 44u);
     u32[1] = g_state->temps[unit].type;
     return 1u;
 }
@@ -180,14 +181,23 @@ TEST(CgosTest, ReadsBoardInfo) {
 }
 
 TEST(CgosTest, NonTerminatedSerialIsBounded) {
+    static_assert(sizeof(sysinfo::cgos::BoardInfoA) == 184u);
+    EXPECT_EQ(sizeof(sysinfo::cgos::BoardInfoA), 184u);
+
     FakeCgosState state;
     copy_cstr(state.board_info.board, "conga-TC675");
     std::memset(state.board_info.serial, 'X', sizeof(state.board_info.serial));
+    std::memset(state.board_info.part_number, 'P', sizeof(state.board_info.part_number));
+    std::memset(state.board_info.ean, '4', sizeof(state.board_info.ean));
 
     const auto res = cgos::query(make_fake_api(state));
     ASSERT_TRUE(res.module.has_value());
     ASSERT_TRUE(res.module->serial.ok());
     EXPECT_EQ(*res.module->serial.value, std::string(16, 'X'));
+    ASSERT_TRUE(res.module->part_number.ok());
+    EXPECT_EQ(*res.module->part_number.value, std::string(20, 'P'));
+    ASSERT_TRUE(res.module->ean.ok());
+    EXPECT_EQ(*res.module->ean.value, std::string(20, '4'));
 }
 
 TEST(CgosTest, TempMilliCelsiusAndTypeName) {

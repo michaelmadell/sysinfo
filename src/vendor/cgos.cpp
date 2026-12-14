@@ -292,7 +292,7 @@ Result query(const Api& api) {
             std::string name = "Temperature " + std::to_string(i);
             if (api.temp_info != nullptr) {
                 uint32_t tinfo[64] = {};
-                tinfo[0] = static_cast<uint32_t>(sizeof(tinfo));
+                tinfo[0] = static_cast<uint32_t>(11u * sizeof(uint32_t));
                 uint32_t info_res = 0;
                 if (!guarded_call([&]() { info_res = api.temp_info(h, i, tinfo); })) {
                     res.status = "crashed in CgosTemperatureGetInfo";

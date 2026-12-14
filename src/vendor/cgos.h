@@ -42,8 +42,8 @@ struct BoardInfoA {
     uint32_t classes;
     uint32_t primary_class;
     uint32_t repair_counter;
-    char part_number[16];
-    char ean[16];
+    char part_number[20];
+    char ean[20];
     uint32_t manufacturer_id;
 };
 

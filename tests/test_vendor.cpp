@@ -1,10 +1,12 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #include "model/diagnostics.h"
 #include "model/report.h"
+#include "vendor/cgos.h"
 #include "vendor/vendor.h"
 
 namespace sysinfo {
@@ -62,6 +64,37 @@ TEST(VendorTest, NoLibrariesDiagnosed) {
     const auto entries = diag.entries();
     EXPECT_TRUE(has_diag_exact(entries, "CGOS", "not found"));
     EXPECT_TRUE(has_diag_exact(entries, "EAPI", "not found"));
+}
+
+TEST(VendorTest, ExistingUnopenableLibraryReportsOpenError) {
+    const auto temp_dir = std::filesystem::temp_directory_path() / "sysinfo_vendor_badlib_test";
+    std::error_code ec;
+    std::filesystem::remove_all(temp_dir, ec);
+    std::filesystem::create_directories(temp_dir, ec);
+    ASSERT_FALSE(cgos::kLibraryNames.empty());
+    const auto bad_lib = temp_dir / cgos::kLibraryNames.front();
+    {
+        std::ofstream ofs(bad_lib, std::ios::binary);
+        ofs << "not a valid shared library";
+    }
+
+    SystemReport report;
+    Diagnostics diag;
+    collect_vendor(report, diag, temp_dir);
+
+    std::filesystem::remove_all(temp_dir, ec);
+
+    EXPECT_FALSE(report.module.has_value());
+    const auto entries = diag.entries();
+    EXPECT_FALSE(has_diag_exact(entries, "CGOS", "not found"));
+    bool found_cgos_with_error = false;
+    for (const auto& e : entries) {
+        if (e.source == "CGOS" &&
+            e.status.find(cgos::kLibraryNames.front() + ": ") != std::string::npos) {
+            found_cgos_with_error = true;
+        }
+    }
+    EXPECT_TRUE(found_cgos_with_error);
 }
 
 }  // namespace

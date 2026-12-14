@@ -48,6 +48,30 @@ std::string path_to_utf8(const std::filesystem::path& p) {
 #endif
 }
 
+#ifdef _WIN32
+struct ConsoleCpGuard {
+    UINT orig_out_cp = ::GetConsoleOutputCP();
+    UINT orig_in_cp = ::GetConsoleCP();
+
+    ConsoleCpGuard() {
+        ::SetConsoleOutputCP(CP_UTF8);
+        ::SetConsoleCP(CP_UTF8);
+    }
+
+    ~ConsoleCpGuard() {
+        if (orig_out_cp != 0) {
+            ::SetConsoleOutputCP(orig_out_cp);
+        }
+        if (orig_in_cp != 0) {
+            ::SetConsoleCP(orig_in_cp);
+        }
+    }
+
+    ConsoleCpGuard(const ConsoleCpGuard&) = delete;
+    ConsoleCpGuard& operator=(const ConsoleCpGuard&) = delete;
+};
+#endif
+
 std::tm local_time_now() {
     const std::time_t now = std::time(nullptr);
     std::tm tm_val{};
@@ -111,8 +135,7 @@ std::vector<std::string> collect_args(int argc, char* argv[]) {
 
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
-    ::SetConsoleOutputCP(CP_UTF8);
-    ::SetConsoleCP(CP_UTF8);
+    ConsoleCpGuard console_cp_guard;
 #endif
 
     const std::vector<std::string> args = collect_args(argc, argv);

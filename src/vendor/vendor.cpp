@@ -2,8 +2,13 @@
 
 #include <optional>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
+
+#ifdef _WIN32
+#include "util/win_utf8.h"
+#endif
 
 #include "vendor/cgos.h"
 #include "vendor/dynlib.h"
@@ -11,6 +16,14 @@
 
 namespace sysinfo {
 namespace {
+
+std::string path_to_utf8(const std::filesystem::path& p) {
+#ifdef _WIN32
+    return wide_to_utf8(p.wstring());
+#else
+    return p.string();
+#endif
+}
 
 const Field& prefer_first(const Field& a, const Field& b) {
     return a.ok() ? a : b;
@@ -31,10 +44,14 @@ eapi::Result probe_family(const char* family_name,
         std::string open_err;
         auto lib = DynLib::open(cand, open_err);
         if (!lib.has_value()) {
+            std::error_code ec;
+            if (std::filesystem::exists(cand, ec)) {
+                last_failure = path_to_utf8(cand) + ": " + open_err;
+            }
             continue;
         }
 
-        const std::string path_str = lib->path().string();
+        const std::string path_str = path_to_utf8(lib->path());
         Api api{};
         std::string missing;
         if (!bind_fn(*lib, api, missing)) {
