@@ -78,7 +78,7 @@ OsInfo read_os() {
     bool have_rtl_ver = false;
     if (HMODULE ntdll = ::GetModuleHandleW(L"ntdll.dll")) {
         const auto fn = reinterpret_cast<RtlGetVersionFn>(
-            ::GetProcAddress(ntdll, "RtlGetVersion"));
+            reinterpret_cast<void*>(::GetProcAddress(ntdll, "RtlGetVersion")));
         if (fn != nullptr && fn(&osvi) == 0) {
             have_rtl_ver = true;
             os.kernel = Field::of(

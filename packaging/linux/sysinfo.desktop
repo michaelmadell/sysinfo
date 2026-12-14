@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=System Information
+Comment=Collect and display system, hardware, and module information
+Exec=sysinfo
+Terminal=true
+Categories=System;

@@ -95,13 +95,16 @@ target_include_directories(sysinfo_core PUBLIC
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
 )
 
-if(MSVC)
-    target_compile_options(sysinfo_core PRIVATE /W4 /utf-8 /EHsc)
+if(WIN32)
     target_compile_definitions(sysinfo_core PUBLIC
         NOMINMAX
         WIN32_LEAN_AND_MEAN
         _WIN32_WINNT=0x0A00
     )
+endif()
+
+if(MSVC)
+    target_compile_options(sysinfo_core PRIVATE /W4 /utf-8 /EHsc)
 else()
     target_compile_options(sysinfo_core PRIVATE -Wall -Wextra)
 endif()
@@ -111,6 +114,7 @@ add_executable(sysinfo
 )
 target_link_libraries(sysinfo PRIVATE sysinfo_core)
 if(WIN32)
+    target_sources(sysinfo PRIVATE src/app.rc)
     target_link_libraries(sysinfo PRIVATE shell32)
 endif()
 if(MSVC)
