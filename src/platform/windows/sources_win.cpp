@@ -1,5 +1,6 @@
 #include "collect/sources.h"
 #include "platform/windows/win_internal.h"
+#include "vendor/vendor.h"
 
 namespace sysinfo {
 
@@ -15,6 +16,9 @@ PlatformSources make_platform_sources() {
     src.volumes = win::read_volumes;
     src.gpus = win::read_gpus;
     src.adapters = win::read_adapters;
+    src.vendor = [](SystemReport& r, Diagnostics& d) {
+        collect_vendor(r, d, executable_dir());
+    };
     return src;
 }
 

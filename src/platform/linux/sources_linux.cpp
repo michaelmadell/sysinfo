@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "platform/linux/linux_internal.h"
+#include "vendor/vendor.h"
 
 namespace sysinfo {
 
@@ -26,6 +27,9 @@ PlatformSources make_platform_sources() {
     src.volumes = linux_src::read_volumes;
     src.gpus = linux_src::read_gpus;
     src.adapters = linux_src::read_adapters;
+    src.vendor = [](SystemReport& r, Diagnostics& d) {
+        collect_vendor(r, d, executable_dir());
+    };
     return src;
 }
 

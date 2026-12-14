@@ -4,9 +4,7 @@
 #include <cstdio>
 #include <string_view>
 
-#ifdef _MSC_VER
-#include <windows.h>
-#endif
+#include "vendor/guard.h"
 
 namespace sysinfo::eapi {
 
@@ -29,29 +27,6 @@ const std::vector<std::string> kLibraryNames = {
 #endif
 
 namespace {
-
-#ifdef _MSC_VER
-bool seh_invoke(void (*fn)(void*), void* ctx) noexcept {
-    __try {
-        fn(ctx);
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
-template <typename F>
-bool guarded_call(F&& fn) {
-    auto* ptr = &fn;
-    return seh_invoke([](void* p) { (*static_cast<F*>(p))(); }, ptr);
-}
-#else
-template <typename F>
-bool guarded_call(F&& fn) {
-    fn();
-    return true;
-}
-#endif
 
 std::string format_hex_status(Status st) {
     char buf[32];

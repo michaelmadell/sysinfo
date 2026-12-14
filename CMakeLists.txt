@@ -53,6 +53,8 @@ set(SYSINFO_CORE_SOURCES
     src/util/format.cpp
     src/vendor/dynlib.cpp
     src/vendor/eapi.cpp
+    src/vendor/cgos.cpp
+    src/vendor/vendor.cpp
 )
 
 if(WIN32)
@@ -141,6 +143,8 @@ if(ENABLE_TESTING)
         tests/test_smbios.cpp
         tests/test_linux_parsers.cpp
         tests/test_eapi.cpp
+        tests/test_cgos.cpp
+        tests/test_vendor.cpp
     )
     if(WIN32)
         list(APPEND SYSINFO_TEST_SOURCES
