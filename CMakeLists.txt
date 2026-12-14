@@ -42,6 +42,7 @@ configure_file(
 set(SYSINFO_CORE_SOURCES
     src/cli.cpp
     src/model/diagnostics.cpp
+    src/render/text_report.cpp
     src/smbios/parser.cpp
     src/smbios/decode.cpp
     src/util/strings.cpp
@@ -104,6 +105,7 @@ if(ENABLE_TESTING)
         tests/test_strings.cpp
         tests/test_format.cpp
         tests/test_diagnostics.cpp
+        tests/test_render.cpp
         tests/test_smbios.cpp
     )
     target_link_libraries(sysinfo_tests PRIVATE sysinfo_core GTest::gtest_main)
