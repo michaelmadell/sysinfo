@@ -51,6 +51,8 @@ set(SYSINFO_CORE_SOURCES
     src/platform/linux/parsers.cpp
     src/util/strings.cpp
     src/util/format.cpp
+    src/vendor/dynlib.cpp
+    src/vendor/eapi.cpp
 )
 
 if(WIN32)
@@ -138,6 +140,7 @@ if(ENABLE_TESTING)
         tests/test_save.cpp
         tests/test_smbios.cpp
         tests/test_linux_parsers.cpp
+        tests/test_eapi.cpp
     )
     if(WIN32)
         list(APPEND SYSINFO_TEST_SOURCES
